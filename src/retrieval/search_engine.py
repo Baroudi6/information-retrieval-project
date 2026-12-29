@@ -26,6 +26,17 @@ class SearchEngine:
             results = [r for r in results if contains_phrase(self.docs[r["doc_index"]], p)]
         return q, results[:k]
 
+    def has_relevant_match(self, query, threshold=0.24):
+        q = process_query(query, self.vocab)
+
+        if not q["text"]:
+            return False
+
+        results = self.dense.search(q["text"], k=1)
+        if not results:
+            return False
+        return results[0]["score"] >= threshold
+
 
 if __name__ == "__main__":
     engine = SearchEngine("tests/sample_corpus.jsonl", cache_path="tests/sample_embeddings.npy")

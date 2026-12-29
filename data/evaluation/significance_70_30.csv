@@ -1,0 +1,5 @@
+,p_value
+precision@10,1.0
+recall@10,0.75
+AP,0.3125
+nDCG@10,0.875

@@ -6,7 +6,7 @@ from src.retrieval.search_engine import SearchEngine
 queries = pd.read_csv("data/evaluation/queries.csv")
 
 engine = SearchEngine('data/processed/corpus.jsonl', cache_path="data/processed/embeddings.npy")
-query = queries.iloc[0]["query"]
+query = queries.iloc[2]["query"]
 q, results = engine.search(query, mode="fused", k=50)
 
 # print(q)
@@ -26,7 +26,7 @@ if os.path.exists("data/evaluation/qrels.csv"):
 for i, result in enumerate(results, start=1):
     index = result["doc_index"]
     document = engine.docs[index]
-    if (queries.iloc[0]["query_id"], document["arxiv_id"]) in judged:
+    if (queries.iloc[2]["query_id"], document["arxiv_id"]) in judged:
         continue
     print(f"Document: {i}/{len(results)}")
     print("Query:", query)
@@ -41,10 +41,10 @@ for i, result in enumerate(results, start=1):
 
     if judgment == "s":
         print("Skipping this document.")
-        continue 
+        continue
 
     row = {
-    "query_id": queries.iloc[0]["query_id"],
+    "query_id": queries.iloc[2]["query_id"],
     "doc_id": document["arxiv_id"],
     "relevance": int(judgment)
     }
@@ -58,5 +58,5 @@ for i, result in enumerate(results, start=1):
         writer.writerow(row)
 
    ##############################################################
-        writer.writerow(row)
+
         judged.add((row["query_id"], row["doc_id"]))

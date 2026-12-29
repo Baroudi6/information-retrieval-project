@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from src.ranking.learned_ranker import LearnedRanker
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -13,13 +14,18 @@ search_engine = SearchEngine(
     cache_path=ROOT / "data" / "processed" / "embeddings.npy",  # <- path to your embeddings file, if you have one
 )
 docs = search_engine.docs
+learned_ranker = LearnedRanker(search_engine)
 def search_gui(query, mode):
     if not query.strip():
         return "Please enter a query."
 
-    processed, results = search_engine.search(
-        query, mode=mode, k=10
-    )
+    if not search_engine.has_relevant_match(query):
+        return "<h3>No relevant papers found.</h3>"
+
+    if mode in ["learned", "hybrid"]:
+        processed, results = learned_ranker.search( query, mode = mode, k =10)
+    else:
+        processed, results = search_engine.search(query, mode = mode, k=10)
 
     output = (
         "<h3>Processed Query: "
@@ -59,11 +65,17 @@ demo = gr.Interface(
             label="Search Query",
             placeholder="Enter your search..."
         ),
-        gr.Dropdown(
-            choices=["fused", "bm25", "dense"],
-            value="fused",
-            label="Search Model"
-        )
+    gr.Dropdown(
+    choices=[
+        ("Phase 1 - Fusion (RRF)", "fused"),
+        ("Phase 2 - Learned Ranking (Naive Bayes)", "learned"),
+        ("Hybrid Reranking", "hybrid"),
+        ("BM25", "bm25"),
+        ("Dense Retrieval", "dense")
+    ],
+    value="fused",
+    label="Search Model")
+
     ],
     outputs=gr.HTML(label="Search Results"),
     title="Cryptography & Security Search Engine",
