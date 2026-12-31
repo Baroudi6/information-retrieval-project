@@ -55,7 +55,7 @@ class LearnedRanker:
         features = []
 
             # Extract features for each candidate
-        for result in fusion_results:
+        for fusion_rank, result in enumerate(fusion_results, start=1):
             index = result["doc_index"]
             document = self.engine.docs[index]
 
@@ -65,6 +65,7 @@ class LearnedRanker:
 
             features.append({
                     "doc_index": index,
+                    "fusion_rank": fusion_rank,
                     "bm25_score": bm25_scores.get(index, 0),
                     "dense_score": dense_scores[index],
                     "tfidf_score": similarities[index],

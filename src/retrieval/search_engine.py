@@ -26,7 +26,7 @@ class SearchEngine:
             results = [r for r in results if contains_phrase(self.docs[r["doc_index"]], p)]
         return q, results[:k]
 
-    def has_relevant_match(self, query, threshold=0.24):
+    def has_relevant_match(self, query, threshold=0.30):
         q = process_query(query, self.vocab)
 
         if not q["text"]:
