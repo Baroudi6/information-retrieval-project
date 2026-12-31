@@ -82,9 +82,9 @@ demo = gr.Interface(
     description="Search 400 arXiv research papers",
     flagging_mode="never"
 )
-
+print("Open in your browser: http://127.0.0.1:7860", flush=True)
 demo.launch(
     inline=False,
-    inbrowser=False,
-    share=False
+    inbrowser=True,
+    share=True
 )

@@ -1,132 +1,123 @@
-# arXiv Cryptography & Security Search Engine
+# Information Retrieval System for arXiv Research Papers
 
-A hybrid information retrieval system over **400 arXiv papers** from **cs.CR (Cryptography and Security)**. It combines lexical search (BM25) with dense semantic search, fuses the two rankings with Reciprocal Rank Fusion, and serves the results through a Gradio web interface.
+## Overview
 
-Built as an Information Retrieval course project.
+This project implements an Information Retrieval (IR) system for searching research papers from arXiv.
+
+The system combines sparse and dense retrieval techniques to retrieve relevant papers and applies ranking methods to improve search results.
+
+It also includes a machine-learning-based ranking approach and a graphical user interface for interacting with the system.
 
 ## Features
 
-- **Three search modes:** `bm25` (exact terms), `dense` (meaning), and `fused` (both, combined with RRF)
-- **Typo correction:** query words are auto-corrected to the closest vocabulary word when the similarity is above 80%
-- **Phrase search:** wrap words in quotes (`"key exchange"`) to keep only papers that contain that exact phrase
-- **Case-insensitive queries:** `HOMOMORPHIC Encryption` and `homomorphic encryption` return the same results
-- **Embedding cache:** document embeddings are computed once and reused on later runs
-- **Web GUI:** search box, model selector, ranked results with snippet, score, and arXiv link
+- **BM25 Retrieval:** Keyword-based document retrieval.
+- **Dense Retrieval:** Semantic search using sentence embeddings.
+- **Hybrid Retrieval:** Combines BM25 and dense retrieval.
+- **Ranking and Reranking:** Improves the ordering of retrieved documents.
+- **Learned Ranking:** Uses machine learning, including Naive Bayes, to rank retrieved documents.
+- **Evaluation:** Compares ranking approaches using information retrieval metrics.
+- **GUI:** Provides a user-friendly search interface.
+- **Docker Support:** Allows the application to run in a containerized environment.
 
-## Corpus
+## Project Structure
 
-| Property | Value |
-|---|---|
-| Source | arXiv API |
-| Category | `cs.CR` |
-| Submission dates | 2020-01-01 to 2026-11-03 |
-| Size | 400 papers (100 per sub-topic) |
-| Indexed fields | Title + abstract |
-
-The corpus covers four sub-topics:
-
-| Sub-topic | Search keywords |
-|---|---|
-| Post-Quantum Cryptography | post-quantum cryptography, lattice-based cryptography, quantum resistant, key encapsulation |
-| Privacy-Preserving Cryptography | homomorphic encryption, zero knowledge proof, secure multiparty computation, private information retrieval |
-| Cryptographic Algorithms | encryption, digital signature, hash function, cryptographic protocol |
-| Network and System Security | network security, intrusion detection, authentication, access control |
-
-Each paper is also labeled **Short** (6 pages or fewer), **Medium** (7–9), or **Long** (10 or more) by page count.
-
-### How the corpus was collected
-
-- Queries match the **title or abstract** only and are restricted to `cs.CR` and the date range.
-- Topics are collected from **most specific to most generic**, so broad keywords like "encryption" don't take papers that belong to a more specific topic such as homomorphic encryption.
-- Duplicate papers are skipped, PDFs are validated, and papers with almost no extractable text are dropped.
-- Progress is saved after every paper, so collection can be stopped and resumed.
-
-## Project structure
-
-```
-.
+```text
+information-retrieval/
+│
+├── data/
+│   ├── raw/
+│   ├── processed/
+│   └── evaluation/
+│
+├── models/
+│
 ├── src/
 │   ├── corpus/
-│   │   ├── collect_papers.py    # downloads papers + metadata from arXiv
-│   │   └── make_corpus.py       # converts papers.csv into corpus.jsonl
 │   ├── retrieval/
-│   │   ├── preprocess.py        # text cleaning
-│   │   ├── bm25_search.py       # BM25 retriever + corpus loader
-│   │   ├── dense_search.py      # embedding-based retriever
-│   │   ├── fusion.py            # Reciprocal Rank Fusion
-│   │   ├── query_handler.py     # query processing, typo correction, phrases
-│   │   └── search_engine.py     # combines everything behind one search()
+│   ├── ranking/
+│   ├── evaluation/
 │   └── gui/
-│       └── gui_ir.py            # Gradio web interface
-├── dataset/                     # papers.csv + collection_config.json
-├── data/processed/              # corpus.jsonl + embeddings cache
-├── tests/                       # small sample corpus for quick tests
-├── ai-logs/                     # AI-assistance logs
+│
+├── tests/
+│
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+├── .gitignore
 └── requirements.txt
 ```
 
-## Setup
+## Technologies
+
+- Python
+- BM25
+- Sentence Transformers
+- Scikit-learn
+- NumPy and Pandas
+- Gradio
+- Docker and Docker Compose
+
+## Installation
+
+Clone the repository:
 
 ```bash
-conda create -n arxiv-ir python=3.11
-conda activate arxiv-ir
+git clone https://github.com/Baroudi6/information-retrieval.git
+cd information-retrieval
+```
+
+Install the dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-## Usage
+## Running with Docker
 
-Run every command from the repository root.
+Make sure Docker Desktop is running.
 
-### 1. Collect papers (optional, slow)
-
-```bash
-python src/corpus/collect_papers.py
-```
-
-Writes `dataset/papers.csv` plus PDFs and extracted text. arXiv requests are rate-limited, so this takes a few hours. Re-running resumes where it stopped. PDFs and text files are git-ignored.
-
-### 2. Build the search corpus
+Build and start the application:
 
 ```bash
-python src/corpus/make_corpus.py
+docker compose up --build
 ```
 
-Converts `dataset/papers.csv` into `data/processed/corpus.jsonl` (one paper per line: title, abstract, link, sub-topic, length).
+Open the application in your browser:
 
-### 3. Launch the search engine
+```text
+http://localhost:7860
+```
+
+To stop the application:
 
 ```bash
-python src/gui/gui_ir.py
+docker compose down
 ```
 
-Open **http://127.0.0.1:7860** in your browser. The first launch downloads the embedding model and builds the embeddings cache, which takes a few minutes. Later launches are fast. Press `Ctrl+C` in the terminal to stop.
+## Evaluation
 
-## How retrieval works
+The project evaluates retrieval and ranking performance using information retrieval metrics, including nDCG@10.
 
-1. **Query processing:** the query is lowercased and tokenized, misspelled words are corrected against the corpus vocabulary, and quoted phrases are extracted.
-2. **BM25:** scores papers by term overlap with the query.
-3. **Dense retrieval:** scores papers by cosine similarity between query and document embeddings.
-4. **Fusion:** in `fused` mode, the BM25 and dense rankings are combined with **Reciprocal Rank Fusion (RRF)**, which rewards papers ranked highly by either model.
-5. **Phrase filter:** if the query has quoted phrases, only papers containing them are kept.
-6. **Results:** the top 10 papers are shown with title, snippet, score, and arXiv link.
+The Phase 2 evaluation compares the original hybrid fusion ranking with a learned Naive Bayes ranking approach.
 
-## Example queries
+| Ranking Method | nDCG@10 |
+|---|---:|
+| Original Fusion | 0.9163 |
+| Naive Bayes | 0.9033 |
 
-| Query | What it shows |
-|---|---|
-| `lattice-based key encapsulation` | keyword match, BM25 is strong |
-| `computing on data without decrypting it` | paraphrase, dense finds homomorphic encryption |
-| `homomorphc encrypton` | typo correction |
-| `"key exchange"` | exact phrase filter |
-| `post-quantum homomorphic encryption` | query across two sub-topics |
+The results show that the learned ranking approach performs competitively, although the original fusion method achieves a higher overall nDCG@10.
 
-## Data and licensing
+## Team
 
-Paper metadata and abstracts come from the [arXiv API](https://info.arxiv.org/help/api/index.html). Each paper keeps its own license. This repository does not redistribute PDFs.
+**Information Retrieval Project**
+
+Prince Sumaya University for Technology (PSUT)
+
 
 ## AI assistance
 
 AI assistance used during development is documented in [`ai-logs/`](ai-logs/).
+
 
 ## Authors
 - Omar Baroudi
